@@ -404,9 +404,16 @@ def render_html_email(qualifying: List[Tuple[IPOItem, Dict[str, Any]]], today_st
 
 
 def send_email(subject: str, html_body: str) -> None:
-    sender = os.environ["GMAIL_SENDER"]
-    app_password = os.environ["GMAIL_APP_PASSWORD"]
-    recipient = os.environ["GMAIL_RECIPIENT"]
+    sender = os.environ.get("GMAIL_SENDER", "").strip()
+    app_password = "".join(os.environ.get("GMAIL_APP_PASSWORD", "").split())
+    recipient = os.environ.get("GMAIL_RECIPIENT", "").strip()
+
+    if not sender or "@" not in sender:
+        raise ValueError(f"GMAIL_SENDER secret is missing or invalid (len={len(sender)}). Check GitHub Repository Secrets.")
+    if len(app_password) != 16:
+        raise ValueError(f"GMAIL_APP_PASSWORD length is {len(app_password)} (expected 16-char Gmail App Password). Check GitHub Repository Secrets.")
+    if not recipient or "@" not in recipient:
+        raise ValueError(f"GMAIL_RECIPIENT secret is missing or invalid (len={len(recipient)}). Check GitHub Repository Secrets.")
 
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
@@ -414,11 +421,17 @@ def send_email(subject: str, html_body: str) -> None:
     msg["To"] = recipient
     msg.attach(MIMEText(html_body, "html"))
 
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-        server.login(sender, app_password)
-        server.sendmail(sender, recipient, msg.as_string())
-
-
+    try:
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as server:
+            server.ehlo()
+            server.starttls()
+            server.ehlo()
+            server.login(sender, app_password)
+            server.sendmail(sender, recipient, msg.as_string())
+    except smtplib.SMTPAuthenticationError as exc:
+        print(f"Gmail AUTH failed ({exc.smtp_code}): {exc.smtp_error}")
+        raise
+        
 def main() -> None:
     today_str = datetime.now(IST).strftime("%Y-%m-%d")
     api_key = os.environ["IPOALERTS_API_KEY"]
