@@ -1,0 +1,31 @@
+name: Daily Pre-Market Top-10 Intraday Watchlist
+
+on:
+  schedule:
+    # 02:53 UTC = 08:23 AM IST (Mon-Fri), avoids :00 rush; lands in Gmail ~08:30-08:45 AM IST
+    - cron: "53 2 * * 1-5"
+  workflow_dispatch:
+
+jobs:
+  premarket-watchlist:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Generate & Email Top-10 Pre-Market Watchlist
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: "gemini-3.8-flash"
+          GMAIL_SENDER: ${{ secrets.GMAIL_SENDER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          GMAIL_RECIPIENT: ${{ secrets.GMAIL_RECIPIENT }}
+        run: python premarket_watchlist_alert.py
