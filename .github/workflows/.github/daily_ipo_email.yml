@@ -1,1 +1,41 @@
 
+name: Daily Closing-Day IPO Listing Gains Alert
+
+on:
+  schedule:
+    # 09:00 UTC = 2:30 PM IST (Monday to Friday — captures Day-3 QIB surge before 4:00 PM broker cutoff)
+    - cron: "0 9 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      test_mode:
+        description: "Send test email even if no IPO closes today (true/false)"
+        required: false
+        default: "false"
+
+jobs:
+  ipo-alert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch, Score & Email Closing-Day IPOs
+        env:
+          IPOALERTS_API_KEY: ${{ secrets.IPOALERTS_API_KEY }}
+          GMAIL_SENDER: ${{ secrets.GMAIL_SENDER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          GMAIL_RECIPIENT: ${{ secrets.GMAIL_RECIPIENT }}
+          INCLUDE_SME: "false"
+          MIN_TOTAL_SUB_X: "5.0"
+          MIN_QIB_SUB_X: "2.0"
+          MIN_SCORE: "55"
+          TEST_MODE: ${{ github.event.inputs.test_mode || 'false' }}
+        run: python ipo_closing_alert.py
