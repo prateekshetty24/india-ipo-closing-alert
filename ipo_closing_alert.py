@@ -66,32 +66,42 @@ def normalize_date(date_val: Optional[str]) -> str:
         return ""
     return str(date_val).strip()[:10]  # Expects YYYY-MM-DD prefix
 
-
 def fetch_open_ipos_from_ipoalerts(api_key: str) -> List[Dict[str, Any]]:
-    headers = {"x-api-key": api_key, "Content-Type": "application/json"}
+    headers = {"x-api-key": api_key, "Accept": "application/json"}
     all_ipos: List[Dict[str, Any]] = []
     page = 1
+    max_pages = 5  # Protects the 25 req/day free quota
 
-    while True:
+    while page <= max_pages:
+        params: Dict[str, Any] = {"status": "open"}
+        if page > 1:
+            params["page"] = page
+
         resp = requests.get(
             f"{IPOALERTS_BASE}/ipos",
-            params={"status": "open", "includeGmp": "true", "limit": 20, "page": page},
+            params=params,
             headers=headers,
             timeout=25,
         )
-        resp.raise_for_status()
+
+        if not resp.ok:
+            print(f"API Error {resp.status_code} for {resp.url}: {resp.text}")
+            if page > 1:
+                # Keep already-fetched IPOs if pagination is restricted on the free plan
+                break
+            resp.raise_for_status()
+
         payload = resp.json()
-        batch = payload.get("ipos") or []
+        batch = payload.get("ipos") or payload.get("data") or []
         all_ipos.extend(batch)
 
         meta = payload.get("meta") or {}
-        total_pages = int(meta.get("totalPages") or 1)
+        total_pages = int(meta.get("totalPages") or meta.get("total_pages") or 1)
         if page >= total_pages or not batch:
             break
         page += 1
 
     return all_ipos
-
 
 def fetch_ipo_detail(api_key: str, identifier: str) -> Dict[str, Any]:
     headers = {"x-api-key": api_key, "Content-Type": "application/json"}
