@@ -102,7 +102,6 @@ def fetch_open_ipos_from_ipoalerts(api_key: str) -> List[Dict[str, Any]]:
         page += 1
 
     return all_ipos
-
 def fetch_ipo_detail(api_key: str, identifier: str) -> Dict[str, Any]:
     headers = {"x-api-key": api_key, "Content-Type": "application/json"}
     try:
