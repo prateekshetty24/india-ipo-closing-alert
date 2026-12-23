@@ -441,29 +441,39 @@ Output in clean Markdown following this EXACT structure:
 - **Post-9:30 AM Plan:** Exact level to watch after `09:45 IST` and invalidation (e.g., avoid chasing if opening gap > 2.5%).
 """
 
+    import time
+
     client = genai.Client(api_key=api_key)
     preferred_models = [
         os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip(),
         "gemini-3.8-flash",
         "gemini-3.5-flash-lite",
+        "gemini-4-hydrogen",
+        "gemini-3.6-flash",
+        "gemini-2.5-flash",
     ]
+    models_to_try = list(dict.fromkeys(m for m in preferred_models if m))
 
     last_err: Exception | None = None
-    for model_name in dict.fromkeys(m for m in preferred_models if m):
-        try:
-            print(f"Calling Gemini model: {model_name}")
-            response = client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-            )
-            if response.text:
-                return response.text
-        except Exception as exc:
-            print(f"Model {model_name} failed: {exc}")
-            last_err = exc
+    for attempt in range(1, 4):
+        for model_name in models_to_try:
+            try:
+                print(f"Attempt {attempt}/3 - Calling Gemini model: {model_name}")
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                )
+                if response.text:
+                    return response.text
+            except Exception as exc:
+                print(f"Model {model_name} failed: {exc}")
+                last_err = exc
+        if attempt < 3:
+            wait_sec = 20 * attempt
+            print(f"Temporary API spike; retrying in {wait_sec}s...")
+            time.sleep(wait_sec)
 
     raise RuntimeError(f"All Gemini models failed. Last error: {last_err}")
-
 
 def render_html_email(md_content: str, today_label: str) -> str:
     body_html = md_lib.markdown(
