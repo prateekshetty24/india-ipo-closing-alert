@@ -441,7 +441,7 @@ Output in clean Markdown following this EXACT structure:
 - **Post-9:30 AM Plan:** Exact level to watch after `09:45 IST` and invalidation (e.g., avoid chasing if opening gap > 2.5%).
 """
 
-   client = genai.Client(api_key=api_key)
+    client = genai.Client(api_key=api_key)
     preferred_models = [
         os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip(),
         "gemini-3.8-flash",
