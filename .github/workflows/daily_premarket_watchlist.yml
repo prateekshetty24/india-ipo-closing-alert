@@ -1,9 +1,7 @@
 name: Daily Pre-Market Top-10 Intraday Watchlist
 
 on:
-  schedule:
-    # 02:53 UTC = 08:23 AM IST (Mon-Fri), avoids :00 rush; lands in Gmail ~08:30-08:45 AM IST
-    - cron: "53 2 * * 1-5"
+
   workflow_dispatch:
 
 jobs:
