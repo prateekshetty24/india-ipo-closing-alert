@@ -1,9 +1,6 @@
 name: Daily Closing-Day IPO Listing Gains Alert
 
 on:
-  schedule:
-    # 09:00 UTC = 2:30 PM IST (Monday to Friday — captures Day-3 QIB surge before 4:00 PM broker cutoff)
-    - cron: "0 9 * * 1-5"
   workflow_dispatch:
     inputs:
       test_mode:
